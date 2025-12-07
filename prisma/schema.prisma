@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model goal {
+  id            Int       @id @default(autoincrement())
+  strategicGoal String
+  weight        Float?
+  createdAt     DateTime  @default(now())
+  subtasks      subtask[]
+  reports     report[]
+}
+
+model subtask {
+  id          Int     @id @default(autoincrement())
+  subTaskGoal String
+  subWeight   Float?
+  resultpast  Float?
+  goalthis    Float?
+  q1          Float?
+  q2          Float?
+  q3          Float?
+  q4          Float?
+  who         String?
+  goalId      Int
+  goal        goal    @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  reports     report[]
+  @@index([goalId], map: "Subtask_goalId_fkey")
+}
+model report { 
+  id            Int      @id @default(autoincrement())
+  goalId        Int
+  goal          goal     @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  subtaskId     Int?
+  subtask       subtask? @relation(fields: [subtaskId], references: [id], onDelete: Cascade)
+  strategicGoal String   //for goal table 
+  goalWeight    Float?   //for goal table 
+  subTaskGoal   String? //for subtask table 
+  subWeight     Float?  //for subtask table  
+  goalthis      Float? //for subtask table 
+  resultThis    Float?
+  q1            Float?  //for subtask table 
+  q2            Float?  //for subtask table 
+  q3            Float?  //for subtask table 
+  q4            Float?  //for subtask table 
+  who           String? //for subtask table 
+  createdAt     DateTime @default(now())
+
+  @@index([goalId])
+  @@index([subtaskId])
+}
+
+model user {
+  id           String      @id @default(uuid())
+  name         String
+  email        String      @unique(map: "User_email_key")
+  passwordHash String
+  imageUrl     String?
+  address      String?
+  phone        String?
+  position     String?
+  directorate  String?
+  team         String?
+  newpassword  Boolean     @default(true)
+  active       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  weekPlans    WeekPlan[]
+  weekReports  WeekReport[]
+  
+  // New relations
+  sixtyPercentEvaluations SixtyPercentEvaluation[]
+  competencyEvaluations   CompetencyEvaluation[]
+  ownResultEvaluations    OwnResultEvaluation[]
+  evaluationFeedback      EvaluationFeedback[]
+}
+
+model WeekPlan {
+  id        String        @id @default(uuid())
+  userId    String
+  user      user          @relation(fields: [userId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  status    String        @default("Pending") // Pending, Approved, Rejected
+  feedback  String?       // Director feedback
+  approvedBy String?      // Who approved/rejected
+  approvedAt DateTime?    // When approved/rejected
+  tasks     WeekPlanTask[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model WeekPlanTask {
+  id         String   @id @default(uuid())
+  weekPlanId String
+  weekPlan   WeekPlan @relation(fields: [weekPlanId], references: [id], onDelete: Cascade)
+  task       String
+  monday     Boolean  @default(false)
+  tuesday    Boolean  @default(false)
+  wednesday  Boolean  @default(false)
+  thursday   Boolean  @default(false)
+  friday     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model WeekReport {
+  id        String           @id @default(uuid())
+  userId    String
+  user      user             @relation(fields: [userId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  status    String           @default("Pending") // Pending, Approved, Rejected
+  feedback  String?          // Director feedback
+  approvedBy String?         // Who approved/rejected
+  approvedAt DateTime?       // When approved/rejected
+  progress  Float?          // Overall progress
+  tasks     WeekReportTask[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model WeekReportTask {
+  id               String     @id @default(uuid())
+  weekReportId     String
+  weekReport       WeekReport @relation(fields: [weekReportId], references: [id], onDelete: Cascade)
+  weekendTask      String     // The task description
+  progress         Float?    // Progress percentage
+  notCompleteTask  Float?    // Tasks that were not completed
+  whyNotComplete   String?    // Reasons why tasks were not completed
+  respond          String?    // Additional comments/response
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model SixtyPercentEvaluation {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  totalResult Float?
+  rows      SixtyPercentRow[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+
+model SixtyPercentRow {
+  id                    Int                    @id @default(autoincrement())
+  evaluationId          Int
+  evaluation            SixtyPercentEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  
+  code                  String
+  description           String
+  planned               Float?
+  achieved              Float?
+  weight                Float?
+  percentage            Float?
+  result                Float?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+model CompetencyEvaluation {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type      String   
+  rawTotal  Float?
+  finalResult Float?
+  
+  
+  competencies CompetencyRow[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([type])
+}
+
+model CompetencyRow {
+  id                    Int                    @id @default(autoincrement())
+  evaluationId          Int
+  evaluation            CompetencyEvaluation   @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  
+  code                  Int
+  description           String
+  weight                Float?
+  value                 Int?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+model OwnResultEvaluation {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  rawTotal  Float?
+  finalResult Float?
+  
+  competencies OwnResultRow[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model OwnResultRow {
+  id                    Int                    @id @default(autoincrement())
+  evaluationId          Int
+  evaluation            OwnResultEvaluation    @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  
+  code                  Int
+  description           String
+  weight                Float?
+  value                 Int?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([evaluationId])
+}
+
+model EvaluationFeedback {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  user      user     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Evaluation results
+  plan60Result        Float?
+  directorate15Result  Float?
+  own10Result         Float?
+  team15Result        Float?
+  totalResult         Float?
+  
+  // Feedback and approval
+  feedback            String?
+  isApproved          Boolean  @default(false)
+  approvedAt          DateTime?
+  approvedBy          String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+model News {
+  id        Int      @id @default(autoincrement())
+  news      String
+  forWho    String
+  createdAt DateTime @default(now())
+}
+model Track {
+  id      Int      @id @default(autoincrement())
+  name    String
+  email   String
+  task    String
+  ip      String
+  date    DateTime @default(now())
+}
+model Settings {
+  id             Int      @id @default(autoincrement())
+  evaluation     Boolean  @default(false)
+  ownEvaluation  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+model notification{
+  id             Int      @id @default(autoincrement())
+  recid       String
+  sender      String
+  receiver    String
+  task        String
+  position    String
+  directorate String
+  watch       Boolean @default(false)
+  date        DateTime @default(now())
+}
